@@ -1,0 +1,87 @@
+@inject TattooParlorApiWrapper TattooParlorApi
+@inject NavigationManager NavManager
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudCard Elevation="2">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">Тату-мастера</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateModal">Создать</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudTable Items="_artists" Striped Hover Breakpoint="Breakpoint.Sm" Loading="_loading" LoadingProgressColor="Color.Info">
+            <HeaderContent>
+                <MudTh>Действия</MudTh>
+                <MudTh>Имя</MudTh>
+                <MudTh>Фамилия</MudTh>
+                <MudTh>Дата рождения</MudTh>
+                <MudTh>Телефон</MudTh>
+                <MudTh>Электронная почта</MudTh>
+                <MudTh>Начало работы</MudTh>
+                <MudTh>Рейтинг</MudTh>
+                <MudTh>Предпочитаемый стиль</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    <MudMenu Label="Действия" Variant="Variant.Outlined" Size="Size.Small"
+                             EndIcon="@Icons.Material.Filled.KeyboardArrowDown" IconColor="Color.Secondary">
+                        <MudMenuItem OnClick="@(() => OpenEditPage(context))">Редактировать</MudMenuItem>
+                        <MudMenuItem OnClick="@(() => DeleteArtistAsync(context))">Удалить</MudMenuItem>
+                    </MudMenu>
+                </MudTd>
+                <MudTd DataLabel="Имя">@context.FirstName</MudTd>
+                <MudTd DataLabel="Фамилия">@context.LastName</MudTd>
+                <MudTd DataLabel="Дата рождения">@context.DateOfBirth?.ToString("dd.MM.yyyy")</MudTd>
+                <MudTd DataLabel="Телефон">@context.PhoneNumber</MudTd>
+                <MudTd DataLabel="Электронная почта">@context.Email</MudTd>
+                <MudTd DataLabel="Начало работы">@context.WorkStartDate.ToString("dd.MM.yyyy")</MudTd>
+                <MudTd DataLabel="Рейтинг">@context.Rating</MudTd>
+                <MudTd DataLabel="Предпочитаемый стиль">@(context.FavoriteStyle?.ToString() ?? "—")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>Нет данных</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    private IList<TattooArtistDto> _artists = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await RefreshCollection();
+
+    private async Task RefreshCollection()
+    {
+        _loading = true;
+        _artists = await TattooParlorApi.GetAllTattooArtists();
+        _loading = false;
+    }
+
+    private void OpenEditPage(TattooArtistDto artist) => NavManager.NavigateTo($"/artists/{artist.Id}");
+
+    private async Task OpenCreateModal()
+    {
+        var dialog = await DialogService.ShowAsync<TattooArtistCreateEditModal>("Новый тату-мастер");
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await RefreshCollection();
+    }
+
+    private async Task DeleteArtistAsync(TattooArtistDto artist)
+    {
+        try
+        {
+            await TattooParlorApi.DeleteTattooArtist(artist.Id);
+            await RefreshCollection();
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("Не удалось удалить мастера. Возможно, с мастером связаны сессии.", Severity.Error);
+        }
+    }
+}

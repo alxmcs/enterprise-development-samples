@@ -1,0 +1,87 @@
+@inject TattooParlorApiWrapper TattooParlorApi
+@inject NavigationManager NavManager
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudCard Elevation="2">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">Клиенты</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateModal">Создать</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudTable Items="_customers" Striped Hover Breakpoint="Breakpoint.Sm" Loading="_loading" LoadingProgressColor="Color.Info">
+            <HeaderContent>
+                <MudTh>Действия</MudTh>
+                <MudTh>Имя</MudTh>
+                <MudTh>Фамилия</MudTh>
+                <MudTh>Дата рождения</MudTh>
+                <MudTh>Телефон</MudTh>
+                <MudTh>Электронная почта</MudTh>
+                <MudTh>Первый визит</MudTh>
+                <MudTh>Визитов</MudTh>
+                <MudTh>Аллергии</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    <MudMenu Label="Действия" Variant="Variant.Outlined" Size="Size.Small"
+                             EndIcon="@Icons.Material.Filled.KeyboardArrowDown" IconColor="Color.Secondary">
+                        <MudMenuItem OnClick="@(() => OpenEditPage(context))">Редактировать</MudMenuItem>
+                        <MudMenuItem OnClick="@(() => DeleteCustomerAsync(context))">Удалить</MudMenuItem>
+                    </MudMenu>
+                </MudTd>
+                <MudTd DataLabel="Имя">@context.FirstName</MudTd>
+                <MudTd DataLabel="Фамилия">@context.LastName</MudTd>
+                <MudTd DataLabel="Дата рождения">@context.DateOfBirth?.ToString("dd.MM.yyyy")</MudTd>
+                <MudTd DataLabel="Телефон">@context.PhoneNumber</MudTd>
+                <MudTd DataLabel="Электронная почта">@context.Email</MudTd>
+                <MudTd DataLabel="Первый визит">@context.FirstVisitDate.ToString("dd.MM.yyyy")</MudTd>
+                <MudTd DataLabel="Визитов">@context.VisitCount</MudTd>
+                <MudTd DataLabel="Аллергии">@(context.HasAllergies ? "Да" : "Нет")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>Нет данных</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    private IList<CustomerDto> _customers = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await RefreshCollection();
+
+    private async Task RefreshCollection()
+    {
+        _loading = true;
+        _customers = await TattooParlorApi.GetAllCustomers();
+        _loading = false;
+    }
+
+    private void OpenEditPage(CustomerDto customer) => NavManager.NavigateTo($"/customers/{customer.Id}");
+
+    private async Task OpenCreateModal()
+    {
+        var dialog = await DialogService.ShowAsync<CustomerCreateEditModal>("Новый клиент");
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await RefreshCollection();
+    }
+
+    private async Task DeleteCustomerAsync(CustomerDto customer)
+    {
+        try
+        {
+            await TattooParlorApi.DeleteCustomer(customer.Id);
+            await RefreshCollection();
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("Не удалось удалить клиента. Возможно, с клиентом связаны сессии.", Severity.Error);
+        }
+    }
+}

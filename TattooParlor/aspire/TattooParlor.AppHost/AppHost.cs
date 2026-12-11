@@ -16,6 +16,10 @@ var apiHost = builder.AddProject<Projects.TattooParlor_Api>("tattooparlor-api")
     .WithReference(postgresDb, "Database")
     .WaitFor(postgresDb);
 
+builder.AddProject<Projects.TattooParlor_Wasm>("tattooparlor-wasm")
+    .WithReference(apiHost)
+    .WaitFor(apiHost);
+
 if (builder.Environment.EnvironmentName == "Kafka")
 {
     var kafkaTopic = builder.AddParameter("KafkaTopic");

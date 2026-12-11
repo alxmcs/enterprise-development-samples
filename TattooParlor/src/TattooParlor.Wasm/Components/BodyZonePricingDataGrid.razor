@@ -1,0 +1,76 @@
+@inject TattooParlorApiWrapper TattooParlorApi
+@inject IDialogService DialogService
+
+<MudCard Elevation="2">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">Прайс по зонам тела</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateModal">Создать</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudTable Items="_pricings" Striped Hover Breakpoint="Breakpoint.Sm" Loading="_loading" LoadingProgressColor="Color.Info">
+            <HeaderContent>
+                <MudTh>Действия</MudTh>
+                <MudTh>Зона тела</MudTh>
+                <MudTh>Коэффициент</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    <MudMenu Label="Действия" Variant="Variant.Outlined" Size="Size.Small"
+                             EndIcon="@Icons.Material.Filled.KeyboardArrowDown" IconColor="Color.Secondary">
+                        <MudMenuItem OnClick="@(() => OpenEditModal(context))">Редактировать</MudMenuItem>
+                        <MudMenuItem OnClick="@(() => DeletePricingAsync(context))">Удалить</MudMenuItem>
+                    </MudMenu>
+                </MudTd>
+                <MudTd DataLabel="Зона тела">@context.BodyZone</MudTd>
+                <MudTd DataLabel="Коэффициент">@context.Multiplier</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>Нет данных</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    private IList<BodyZonePricingDto> _pricings = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await RefreshCollection();
+
+    private async Task RefreshCollection()
+    {
+        _loading = true;
+        _pricings = await TattooParlorApi.GetAllBodyZonePricings();
+        _loading = false;
+    }
+
+    private async Task OpenCreateModal()
+    {
+        var dialog = await DialogService.ShowAsync<BodyZonePricingCreateEditModal>("Новая запись прайса по зонам тела");
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await RefreshCollection();
+    }
+
+    private async Task OpenEditModal(BodyZonePricingDto pricing)
+    {
+        var parameters = new DialogParameters<BodyZonePricingCreateEditModal>
+        {
+            { x => x.PricingToEdit, pricing }
+        };
+        var dialog = await DialogService.ShowAsync<BodyZonePricingCreateEditModal>("Изменить запись прайса по зонам тела", parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await RefreshCollection();
+    }
+
+    private async Task DeletePricingAsync(BodyZonePricingDto pricing)
+    {
+        await TattooParlorApi.DeleteBodyZonePricing(pricing.Id);
+        await RefreshCollection();
+    }
+}

@@ -1,0 +1,144 @@
+@inject TattooParlorApiWrapper TattooParlorApi
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudCard Elevation="2">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">Тату-сессии</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateModal">Создать</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudTable Items="_sessions" Striped Hover Breakpoint="Breakpoint.Sm" Loading="_loading" LoadingProgressColor="Color.Info">
+            <HeaderContent>
+                <MudTh>Действия</MudTh>
+                <MudTh>Клиент</MudTh>
+                <MudTh>Мастер</MudTh>
+                <MudTh>Дата сессии</MudTh>
+                <MudTh>Зона тела</MudTh>
+                <MudTh>Стиль</MudTh>
+                <MudTh>Высота, см</MudTh>
+                <MudTh>Ширина, см</MudTh>
+                <MudTh>Многоцветная</MudTh>
+                <MudTh>Стоимость</MudTh>
+                <MudTh>Аванс</MudTh>
+                <MudTh>Аванс невозвратен</MudTh>
+                <MudTh>Дата отмены</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    <MudMenu Label="Действия" Variant="Variant.Outlined" Size="Size.Small"
+                             EndIcon="@Icons.Material.Filled.KeyboardArrowDown" IconColor="Color.Secondary">
+                        <MudMenuItem OnClick="@(() => OpenEditModal(context))">Редактировать</MudMenuItem>
+                        <MudMenuItem OnClick="@(() => DeleteSessionAsync(context))">Удалить</MudMenuItem>
+                    </MudMenu>
+                </MudTd>
+                <MudTd DataLabel="Клиент">@CustomerCaption(context.CustomerId)</MudTd>
+                <MudTd DataLabel="Мастер">@ArtistCaption(context.TattooArtistId)</MudTd>
+                <MudTd DataLabel="Дата сессии">@context.SessionDate.ToString("dd.MM.yyyy HH:mm")</MudTd>
+                <MudTd DataLabel="Зона тела">@context.BodyZone.BodyZone</MudTd>
+                <MudTd DataLabel="Стиль">@context.Style.Style</MudTd>
+                <MudTd DataLabel="Высота, см">@context.HeightInCm</MudTd>
+                <MudTd DataLabel="Ширина, см">@context.WidthInCm</MudTd>
+                <MudTd DataLabel="Многоцветная">@(context.IsMulticolor ? "Да" : "Нет")</MudTd>
+                <MudTd DataLabel="Стоимость">@context.Price</MudTd>
+                <MudTd DataLabel="Аванс">@context.Prepayment</MudTd>
+                <MudTd DataLabel="Аванс невозвратен">@(context.IsPrepaymentNonRefundable ? "Да" : "Нет")</MudTd>
+                <MudTd DataLabel="Дата отмены">@context.CancelDate?.ToString("dd.MM.yyyy")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>Нет данных</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    [Parameter]
+    public bool IsNested { get; set; }
+    [Parameter]
+    public int? CustomerId { get; set; }
+    [Parameter]
+    public int? TattooArtistId { get; set; }
+    [Parameter]
+    public EventCallback OnDataChanged { get; set; }
+
+    private IList<TattooSessionDto> _sessions = [];
+    private Dictionary<int, string> _customerNames = [];
+    private Dictionary<int, string> _artistNames = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var customers = await TattooParlorApi.GetAllCustomers();
+        var artists = await TattooParlorApi.GetAllTattooArtists();
+        _customerNames = customers.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}");
+        _artistNames = artists.ToDictionary(a => a.Id, a => $"{a.FirstName} {a.LastName}");
+        await RefreshCollection();
+    }
+
+    private async Task RefreshCollection()
+    {
+        _loading = true;
+        _sessions = IsNested switch
+        {
+            true when CustomerId.HasValue => await TattooParlorApi.GetCustomerSessions(CustomerId.Value),
+            true when TattooArtistId.HasValue => await TattooParlorApi.GetArtistSessions(TattooArtistId.Value),
+            _ => await TattooParlorApi.GetAllSessions()
+        };
+        _loading = false;
+    }
+
+    private string CustomerCaption(int id) =>
+        _customerNames.TryGetValue(id, out var name) ? name : id.ToString();
+
+    private string ArtistCaption(int id) =>
+        _artistNames.TryGetValue(id, out var name) ? name : id.ToString();
+
+    private async Task OpenCreateModal()
+    {
+        var parameters = new DialogParameters<TattooSessionCreateEditModal>
+        {
+            { x => x.CustomerId, CustomerId },
+            { x => x.TattooArtistId, TattooArtistId }
+        };
+        var dialog = await DialogService.ShowAsync<TattooSessionCreateEditModal>("Новая тату-сессия", parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await HandleDataChanged();
+    }
+
+    private async Task OpenEditModal(TattooSessionDto session)
+    {
+        var parameters = new DialogParameters<TattooSessionCreateEditModal>
+        {
+            { x => x.SessionToEdit, session }
+        };
+        var dialog = await DialogService.ShowAsync<TattooSessionCreateEditModal>("Изменить тату-сессию", parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await HandleDataChanged();
+    }
+
+    private async Task DeleteSessionAsync(TattooSessionDto session)
+    {
+        try
+        {
+            await TattooParlorApi.DeleteSession(session.Id);
+            await HandleDataChanged();
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("Не удалось удалить сессию.", Severity.Error);
+        }
+    }
+
+    private async Task HandleDataChanged()
+    {
+        await RefreshCollection();
+        await OnDataChanged.InvokeAsync();
+    }
+}

@@ -1,0 +1,122 @@
+@inject TattooParlorApiWrapper TattooParlorApi
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(SessionToEdit is null ? "Новая тату-сессия" : "Изменить тату-сессию")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudSelect T="int" Label="Клиент" @bind-Value="_model.CustomerId" Required RequiredError="Выберите клиента"
+                   Disabled="CustomerId.HasValue" Class="mt-1">
+            @foreach (var customer in _customers)
+            {
+                <MudSelectItem T="int" Value="@customer.Id">@($"{customer.FirstName} {customer.LastName}")</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="int" Label="Мастер" @bind-Value="_model.TattooArtistId" Required RequiredError="Выберите мастера"
+                   Disabled="TattooArtistId.HasValue" Class="mt-3">
+            @foreach (var artist in _artists)
+            {
+                <MudSelectItem T="int" Value="@artist.Id">@($"{artist.FirstName} {artist.LastName}")</MudSelectItem>
+            }
+        </MudSelect>
+        <MudDatePicker Label="Дата сессии" @bind-Date="_sessionDate" Required RequiredError="Укажите дату сессии" Class="mt-3" />
+        <MudTimePicker Label="Время сессии" @bind-Time="_sessionTime" Class="mt-3" />
+        <MudSelect T="BodyZone" Label="Зона тела" @bind-Value="_model.BodyZone" Required RequiredError="Выберите зону тела" Class="mt-3">
+            @foreach (var zone in Enum.GetValues<BodyZone>())
+            {
+                <MudSelectItem T="BodyZone" Value="@zone">@zone</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="TattooStyle" Label="Стиль" @bind-Value="_model.Style" Required RequiredError="Выберите стиль" Class="mt-3">
+            @foreach (var style in Enum.GetValues<TattooStyle>())
+            {
+                <MudSelectItem T="TattooStyle" Value="@style">@style</MudSelectItem>
+            }
+        </MudSelect>
+        <MudNumericField Label="Высота, см" @bind-Value="_model.HeightInCm" Min="0.1" Class="mt-3" />
+        <MudNumericField Label="Ширина, см" @bind-Value="_model.WidthInCm" Min="0.1" Class="mt-3" />
+        <MudCheckBox Label="Многоцветная" @bind-Value="_model.IsMulticolor" Class="mt-3" />
+        <MudDatePicker Label="Дата отмены" @bind-Date="_cancelDate" Class="mt-3" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public TattooSessionDto? SessionToEdit { get; set; }
+    [Parameter]
+    public int? CustomerId { get; set; }
+    [Parameter]
+    public int? TattooArtistId { get; set; }
+
+    private TattooSessionCreateUpdateDto _model = new();
+    private List<CustomerDto> _customers = [];
+    private List<TattooArtistDto> _artists = [];
+    private DateTime? _sessionDate;
+    private TimeSpan? _sessionTime;
+    private DateTime? _cancelDate;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _customers = [.. await TattooParlorApi.GetAllCustomers()];
+        _artists = [.. await TattooParlorApi.GetAllTattooArtists()];
+
+        if (SessionToEdit is not null)
+        {
+            _model = new TattooSessionCreateUpdateDto
+            {
+                CustomerId = SessionToEdit.CustomerId,
+                TattooArtistId = SessionToEdit.TattooArtistId,
+                BodyZone = SessionToEdit.BodyZone.BodyZone,
+                Style = SessionToEdit.Style.Style,
+                HeightInCm = SessionToEdit.HeightInCm,
+                WidthInCm = SessionToEdit.WidthInCm,
+                IsMulticolor = SessionToEdit.IsMulticolor
+            };
+            _sessionDate = SessionToEdit.SessionDate.LocalDateTime.Date;
+            _sessionTime = SessionToEdit.SessionDate.LocalDateTime.TimeOfDay;
+            _cancelDate = SessionToEdit.CancelDate?.LocalDateTime;
+        }
+        else
+        {
+            if (CustomerId.HasValue)
+                _model.CustomerId = CustomerId.Value;
+            if (TattooArtistId.HasValue)
+                _model.TattooArtistId = TattooArtistId.Value;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        if (_model.CustomerId <= 0 || _model.TattooArtistId <= 0 || !_sessionDate.HasValue)
+            return;
+
+        var sessionDateTime = _sessionDate.Value.Date + (_sessionTime ?? TimeSpan.Zero);
+        var dto = new TattooSessionCreateUpdateDto
+        {
+            CustomerId = _model.CustomerId,
+            TattooArtistId = _model.TattooArtistId,
+            SessionDate = new DateTimeOffset(sessionDateTime),
+            BodyZone = _model.BodyZone,
+            Style = _model.Style,
+            HeightInCm = _model.HeightInCm,
+            WidthInCm = _model.WidthInCm,
+            IsMulticolor = _model.IsMulticolor,
+            CancelDate = _cancelDate.HasValue ? new DateTimeOffset(_cancelDate.Value) : null
+        };
+
+        _ = SessionToEdit is null
+            ? await TattooParlorApi.CreateSession(dto)
+            : await TattooParlorApi.UpdateSession(SessionToEdit.Id, dto);
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

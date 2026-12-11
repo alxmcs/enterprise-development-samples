@@ -1,0 +1,59 @@
+@inject TattooParlorApiWrapper TattooParlorApi
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(PricingToEdit is null ? "Новая запись прайса по стилям" : "Изменить запись прайса по стилям")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudSelect T="TattooStyle" Label="Стиль" @bind-Value="_model.Style" Required RequiredError="Выберите стиль"
+                   Disabled="PricingToEdit is not null">
+            @foreach (var style in Enum.GetValues<TattooStyle>())
+            {
+                <MudSelectItem T="TattooStyle" Value="@style">@style</MudSelectItem>
+            }
+        </MudSelect>
+        <MudNumericField Label="Цена за кв. см" @bind-Value="_model.PricePerSqCm" Min="0.01" Required Class="mt-3" />
+        <MudNumericField Label="Коэффициент за многоцветность" @bind-Value="_model.MulticolorMultiplier" Min="1" Class="mt-3" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public StylePricingDto? PricingToEdit { get; set; }
+
+    private StylePricingCreateUpdateDto _model = new();
+
+    protected override void OnInitialized()
+    {
+        if (PricingToEdit is not null)
+        {
+            _model = new StylePricingCreateUpdateDto
+            {
+                Style = PricingToEdit.Style,
+                PricePerSqCm = PricingToEdit.PricePerSqCm,
+                MulticolorMultiplier = PricingToEdit.MulticolorMultiplier
+            };
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        if (_model.PricePerSqCm <= 0)
+            return;
+
+        _ = PricingToEdit is null
+            ? await TattooParlorApi.CreateStylePricing(_model)
+            : await TattooParlorApi.UpdateStylePricing(PricingToEdit.Id, _model);
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

@@ -1,0 +1,103 @@
+@page "/artists/{Id}"
+
+@inject TattooParlorApiWrapper TattooParlorApi
+@inject NavigationManager NavManager
+@inject ISnackbar Snackbar
+
+<PageTitle>Изменить тату-мастера</PageTitle>
+
+<MudCard Elevation="2">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">Изменить тату-мастера</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="UpdateArtistAsync">Сохранить</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="DeleteArtistAsync" Class="ml-2">Удалить</MudButton>
+            <MudButton Variant="Variant.Outlined" OnClick="Close" Class="ml-2">Закрыть</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudTextField Label="Имя" @bind-Value="_model.FirstName" Required RequiredError="Укажите имя" />
+        <MudTextField Label="Фамилия" @bind-Value="_model.LastName" Required RequiredError="Укажите фамилию" Class="mt-3" />
+        <MudDatePicker Label="Дата рождения" @bind-Date="_dateOfBirth" Class="mt-3" />
+        <MudTextField Label="Телефон" @bind-Value="_model.PhoneNumber" Class="mt-3" />
+        <MudTextField Label="Электронная почта" @bind-Value="_model.Email" Class="mt-3" />
+        <MudDatePicker Label="Дата начала работы" @bind-Date="_workStartDate" Required RequiredError="Укажите дату начала работы" Class="mt-3" />
+        <MudNumericField Label="Рейтинг" @bind-Value="_model.Rating" Min="0" Class="mt-3" />
+        <MudSelect T="TattooStyle?" Label="Предпочитаемый стиль" @bind-Value="_model.FavoriteStyle" Clearable Class="mt-3">
+            @foreach (var style in Enum.GetValues<TattooStyle>())
+            {
+                <MudSelectItem T="TattooStyle?" Value="@style">@style</MudSelectItem>
+            }
+        </MudSelect>
+    </MudCardContent>
+</MudCard>
+
+<MudDivider Class="my-4" />
+
+<TattooSessionDataGrid IsNested="true" TattooArtistId="@ArtistId" />
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = "";
+
+    private int ArtistId { get; set; }
+    private TattooArtistCreateUpdateDto _model = new();
+    private DateTime? _dateOfBirth;
+    private DateTime? _workStartDate;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!int.TryParse(Id, out var id))
+            throw new Exception("Некорректный идентификатор мастера");
+        ArtistId = id;
+
+        var artist = await TattooParlorApi.GetTattooArtist(ArtistId);
+        _model = new TattooArtistCreateUpdateDto
+        {
+            FirstName = artist.FirstName,
+            LastName = artist.LastName,
+            PhoneNumber = artist.PhoneNumber,
+            Email = artist.Email,
+            FavoriteStyle = artist.FavoriteStyle,
+            Rating = artist.Rating
+        };
+        _dateOfBirth = artist.DateOfBirth?.ToDateTime(TimeOnly.MinValue);
+        _workStartDate = artist.WorkStartDate.ToDateTime(TimeOnly.MinValue);
+    }
+
+    private async Task UpdateArtistAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_model.FirstName) || string.IsNullOrWhiteSpace(_model.LastName) || !_workStartDate.HasValue)
+            return;
+
+        var dto = new TattooArtistCreateUpdateDto
+        {
+            FirstName = _model.FirstName,
+            LastName = _model.LastName,
+            DateOfBirth = _dateOfBirth.HasValue ? DateOnly.FromDateTime(_dateOfBirth.Value) : null,
+            PhoneNumber = _model.PhoneNumber,
+            Email = _model.Email,
+            WorkStartDate = DateOnly.FromDateTime(_workStartDate.Value),
+            FavoriteStyle = _model.FavoriteStyle,
+            Rating = _model.Rating
+        };
+        await TattooParlorApi.UpdateTattooArtist(ArtistId, dto);
+    }
+
+    private async Task DeleteArtistAsync()
+    {
+        try
+        {
+            await TattooParlorApi.DeleteTattooArtist(ArtistId);
+            Close();
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("Не удалось удалить мастера. Возможно, с мастером связаны сессии.", Severity.Error);
+        }
+    }
+
+    private void Close() => NavManager.NavigateTo("/artists");
+}
