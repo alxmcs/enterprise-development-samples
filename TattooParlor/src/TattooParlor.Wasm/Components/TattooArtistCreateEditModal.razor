@@ -1,0 +1,82 @@
+@inject TattooParlorApiWrapper TattooParlorApi
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(ArtistToEdit is null ? "Новый тату-мастер" : "Изменить тату-мастера")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField Label="Имя" @bind-Value="_model.FirstName" Required RequiredError="Укажите имя" />
+        <MudTextField Label="Фамилия" @bind-Value="_model.LastName" Required RequiredError="Укажите фамилию" Class="mt-3" />
+        <MudDatePicker Label="Дата рождения" @bind-Date="_dateOfBirth" Class="mt-3" />
+        <MudTextField Label="Телефон" @bind-Value="_model.PhoneNumber" Class="mt-3" />
+        <MudTextField Label="Электронная почта" @bind-Value="_model.Email" Class="mt-3" />
+        <MudDatePicker Label="Дата начала работы" @bind-Date="_workStartDate" Required RequiredError="Укажите дату начала работы" Class="mt-3" />
+        <MudNumericField Label="Рейтинг" @bind-Value="_model.Rating" Min="0" Class="mt-3" />
+        <MudSelect T="TattooStyle?" Label="Предпочитаемый стиль" @bind-Value="_model.FavoriteStyle" Clearable Class="mt-3">
+            @foreach (var style in Enum.GetValues<TattooStyle>())
+            {
+                <MudSelectItem T="TattooStyle?" Value="@style">@style</MudSelectItem>
+            }
+        </MudSelect>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public TattooArtistDto? ArtistToEdit { get; set; }
+
+    private TattooArtistCreateUpdateDto _model = new();
+    private DateTime? _dateOfBirth;
+    private DateTime? _workStartDate;
+
+    protected override void OnInitialized()
+    {
+        if (ArtistToEdit is not null)
+        {
+            _model = new TattooArtistCreateUpdateDto
+            {
+                FirstName = ArtistToEdit.FirstName,
+                LastName = ArtistToEdit.LastName,
+                PhoneNumber = ArtistToEdit.PhoneNumber,
+                Email = ArtistToEdit.Email,
+                FavoriteStyle = ArtistToEdit.FavoriteStyle,
+                Rating = ArtistToEdit.Rating
+            };
+            _dateOfBirth = ArtistToEdit.DateOfBirth?.ToDateTime(TimeOnly.MinValue);
+            _workStartDate = ArtistToEdit.WorkStartDate.ToDateTime(TimeOnly.MinValue);
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        if (string.IsNullOrWhiteSpace(_model.FirstName) || string.IsNullOrWhiteSpace(_model.LastName) || !_workStartDate.HasValue)
+            return;
+
+        var dto = new TattooArtistCreateUpdateDto
+        {
+            FirstName = _model.FirstName,
+            LastName = _model.LastName,
+            DateOfBirth = _dateOfBirth.HasValue ? DateOnly.FromDateTime(_dateOfBirth.Value) : null,
+            PhoneNumber = _model.PhoneNumber,
+            Email = _model.Email,
+            WorkStartDate = DateOnly.FromDateTime(_workStartDate.Value),
+            FavoriteStyle = _model.FavoriteStyle,
+            Rating = _model.Rating
+        };
+
+        _ = ArtistToEdit is null
+            ? await TattooParlorApi.CreateTattooArtist(dto)
+            : await TattooParlorApi.UpdateTattooArtist(ArtistToEdit.Id, dto);
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

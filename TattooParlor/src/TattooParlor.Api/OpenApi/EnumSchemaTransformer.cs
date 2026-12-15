@@ -7,8 +7,9 @@ using System.Xml.Linq;
 namespace TattooParlor.Api.OpenApi;
 
 /// <summary>
-/// Дополняет схемы enum-ов: добавляет в описание список "значение = Имя — комментарий из XML-документации"
-/// и расширение x-enum-varnames с именами членов (его понимают генераторы клиентов)
+/// Дополняет схемы enum-ов: задаёт список допустимых значений, добавляет в описание список
+/// "значение = Имя — комментарий из XML-документации" и расширение x-enum-varnames
+/// с именами членов (их понимают генераторы клиентов)
 /// </summary>
 public class EnumSchemaTransformer : IOpenApiSchemaTransformer
 {
@@ -40,8 +41,13 @@ public class EnumSchemaTransformer : IOpenApiSchemaTransformer
         schema.Description = description.ToString().TrimEnd();
 
         var varNames = new JsonArray();
+        var enumValues = new List<JsonNode>();
         foreach (var name in names)
+        {
             varNames.Add(name);
+            enumValues.Add(JsonValue.Create(name));
+        }
+        schema.Enum = enumValues;
         schema.Extensions ??= new Dictionary<string, IOpenApiExtension>();
         schema.Extensions["x-enum-varnames"] = new JsonNodeExtension(varNames);
 

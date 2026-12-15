@@ -1,0 +1,225 @@
+@page "/"
+
+<PageTitle>Главная</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-4">Аналитические запросы</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Сессии с невозвратным авансом</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.End" Class="mb-4">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetNonRefundableAsync">Получить</MudButton>
+                </MudStack>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_nonRefundableText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Диапазон стоимости по стилю</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.End" Class="mb-4">
+                    <div style="width:220px">
+                        <MudSelect T="TattooStyle" Label="Стиль" @bind-Value="_costRangeStyle">
+                            @foreach (var style in Enum.GetValues<TattooStyle>())
+                            {
+                                <MudSelectItem T="TattooStyle" Value="@style">@style</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetCostRangeAsync">Получить</MudButton>
+                </MudStack>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_costRangeText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Клиенты с заданным стилем</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.End" Class="mb-4">
+                    <div style="width:220px">
+                        <MudSelect T="TattooStyle" Label="Стиль" @bind-Value="_customersStyle">
+                            @foreach (var style in Enum.GetValues<TattooStyle>())
+                            {
+                                <MudSelectItem T="TattooStyle" Value="@style">@style</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetCustomersWithStyleAsync">Получить</MudButton>
+                </MudStack>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_customersWithStyleText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Топ-5 мастеров с заданным стилем</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.End" Class="mb-4">
+                    <div style="width:220px">
+                        <MudSelect T="TattooStyle" Label="Стиль" @bind-Value="_artistsStyle">
+                            @foreach (var style in Enum.GetValues<TattooStyle>())
+                            {
+                                <MudSelectItem T="TattooStyle" Value="@style">@style</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetArtistsWithStyleAsync">Получить</MudButton>
+                </MudStack>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_artistsWithStyleText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Топ-5 клиентов по визитам за период</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.End" Class="mb-4">
+                    <div style="width:170px">
+                        <MudDatePicker Label="С" DateFormat="dd.MM.yyyy" PickerVariant="PickerVariant.Dialog"
+                                       ShowToolbar="false" @bind-Date="_visitsStartDate" />
+                    </div>
+                    <div style="width:170px">
+                        <MudDatePicker Label="По" DateFormat="dd.MM.yyyy" PickerVariant="PickerVariant.Dialog"
+                                       ShowToolbar="false" @bind-Date="_visitsEndDate" />
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetTopCustomersAsync">Получить</MudButton>
+                </MudStack>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_topCustomersText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Топ-5 мастеров по выручке за период</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.End" Class="mb-4">
+                    <div style="width:170px">
+                        <MudDatePicker Label="С" DateFormat="dd.MM.yyyy" PickerVariant="PickerVariant.Dialog"
+                                       ShowToolbar="false" @bind-Date="_revenueStartDate" />
+                    </div>
+                    <div style="width:170px">
+                        <MudDatePicker Label="По" DateFormat="dd.MM.yyyy" PickerVariant="PickerVariant.Dialog"
+                                       ShowToolbar="false" @bind-Date="_revenueEndDate" />
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetTopArtistsAsync">Получить</MudButton>
+                </MudStack>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_topArtistsText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+@code {
+    [Inject]
+    private TattooParlorApiWrapper TattooParlorApi { get; set; } = default!;
+
+    private TattooStyle _costRangeStyle = TattooStyle.Realistic;
+    private TattooStyle _customersStyle = TattooStyle.Realistic;
+    private TattooStyle _artistsStyle = TattooStyle.Realistic;
+
+    private DateTime? _visitsStartDate = DateTime.Today.AddMonths(-1);
+    private DateTime? _visitsEndDate = DateTime.Today;
+    private DateTime? _revenueStartDate = DateTime.Today.AddMonths(-1);
+    private DateTime? _revenueEndDate = DateTime.Today;
+
+    private string _nonRefundableText = "Запросите данные";
+    private string _costRangeText = "Запросите данные";
+    private string _customersWithStyleText = "Запросите данные";
+    private string _artistsWithStyleText = "Запросите данные";
+    private string _topCustomersText = "Запросите данные";
+    private string _topArtistsText = "Запросите данные";
+
+    private async Task GetNonRefundableAsync()
+    {
+        var sessions = await TattooParlorApi.GetNonRefundableSessions();
+        _nonRefundableText = sessions.Any()
+            ? string.Join(Environment.NewLine, sessions.Select(SessionCaption))
+            : "Нет данных";
+    }
+
+    private async Task GetCostRangeAsync()
+    {
+        var range = await TattooParlorApi.GetCostRange(_costRangeStyle);
+        _costRangeText = $"Минимальная стоимость: {range.MinCost}{Environment.NewLine}" +
+                         $"Максимальная стоимость: {range.MaxCost}{Environment.NewLine}" +
+                         $"Средняя стоимость: {range.AverageCost}";
+    }
+
+    private async Task GetCustomersWithStyleAsync()
+    {
+        var customers = await TattooParlorApi.GetCustomersWithStyle(_customersStyle);
+        _customersWithStyleText = customers.Any()
+            ? string.Join(Environment.NewLine, customers.Select(c => $"{c.FirstName} {c.LastName}"))
+            : "Нет данных";
+    }
+
+    private async Task GetArtistsWithStyleAsync()
+    {
+        var artists = await TattooParlorApi.GetArtistsWithStyle(_artistsStyle);
+        _artistsWithStyleText = artists.Any()
+            ? string.Join(Environment.NewLine, artists.Select(a => $"{a.FirstName} {a.LastName}"))
+            : "Нет данных";
+    }
+
+    private async Task GetTopCustomersAsync()
+    {
+        if (!_visitsStartDate.HasValue || !_visitsEndDate.HasValue || _visitsStartDate.Value > _visitsEndDate.Value)
+        {
+            _topCustomersText = "Укажите корректный период: дата начала не может быть позже даты окончания";
+            return;
+        }
+        var customers = await TattooParlorApi.GetTop5CustomersByVisits(_visitsStartDate.Value, _visitsEndDate.Value);
+        _topCustomersText = customers.Any()
+            ? string.Join(Environment.NewLine, customers.Select(c => $"{c.FirstName} {c.LastName} — {c.Visits} виз."))
+            : "Нет данных";
+    }
+
+    private async Task GetTopArtistsAsync()
+    {
+        if (!_revenueStartDate.HasValue || !_revenueEndDate.HasValue || _revenueStartDate.Value > _revenueEndDate.Value)
+        {
+            _topArtistsText = "Укажите корректный период: дата начала не может быть позже даты окончания";
+            return;
+        }
+        var artists = await TattooParlorApi.GetTop5ArtistsByRevenue(_revenueStartDate.Value, _revenueEndDate.Value);
+        _topArtistsText = artists.Any()
+            ? string.Join(Environment.NewLine, artists.Select(a => $"{a.FirstName} {a.LastName} — {a.Revenue}"))
+            : "Нет данных";
+    }
+
+    private string SessionCaption(TattooSessionDto session) =>
+        $"{session.SessionDate:dd.MM.yyyy} — {session.Style.Style} на {session.BodyZone.BodyZone}, {session.Price} (аванс {session.Prepayment})";
+}

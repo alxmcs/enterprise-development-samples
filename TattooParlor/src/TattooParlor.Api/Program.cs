@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Mapster;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
@@ -49,8 +50,13 @@ builder.Services.AddScoped<IApplicationService<BodyZonePricingDto, BodyZonePrici
 builder.Services.AddScoped<IApplicationService<StylePricingDto, StylePricingCreateUpdateDto, int>, StylePricingService>();
 
 //Cлужбы презентейшен слоя
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi(options => options.AddSchemaTransformer<EnumSchemaTransformer>());
+builder.Services.AddCors(options => options.AddPolicy("WasmClient",
+    policy => policy.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin()));
 
 var app = builder.Build();
 
@@ -65,6 +71,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+app.UseCors("WasmClient");
 app.UseHttpsRedirection();
 app.MapControllers();
 app.Run();

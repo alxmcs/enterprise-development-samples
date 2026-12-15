@@ -1,0 +1,77 @@
+@inject TattooParlorApiWrapper TattooParlorApi
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(CustomerToEdit is null ? "Новый клиент" : "Изменить клиента")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField Label="Имя" @bind-Value="_model.FirstName" Required RequiredError="Укажите имя" />
+        <MudTextField Label="Фамилия" @bind-Value="_model.LastName" Required RequiredError="Укажите фамилию" Class="mt-3" />
+        <MudDatePicker Label="Дата рождения" @bind-Date="_dateOfBirth" Class="mt-3" />
+        <MudTextField Label="Телефон" @bind-Value="_model.PhoneNumber" Class="mt-3" />
+        <MudTextField Label="Электронная почта" @bind-Value="_model.Email" Class="mt-3" />
+        <MudDatePicker Label="Дата первого визита" @bind-Date="_firstVisitDate" Required RequiredError="Укажите дату первого визита" Class="mt-3" />
+        <MudNumericField Label="Число визитов" @bind-Value="_model.VisitCount" Min="0" Class="mt-3" />
+        <MudCheckBox Label="Аллергии" @bind-Value="_model.HasAllergies" Class="mt-3" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public CustomerDto? CustomerToEdit { get; set; }
+
+    private CustomerCreateUpdateDto _model = new();
+    private DateTime? _dateOfBirth;
+    private DateTime? _firstVisitDate;
+
+    protected override void OnInitialized()
+    {
+        if (CustomerToEdit is not null)
+        {
+            _model = new CustomerCreateUpdateDto
+            {
+                FirstName = CustomerToEdit.FirstName,
+                LastName = CustomerToEdit.LastName,
+                PhoneNumber = CustomerToEdit.PhoneNumber,
+                Email = CustomerToEdit.Email,
+                HasAllergies = CustomerToEdit.HasAllergies,
+                VisitCount = CustomerToEdit.VisitCount
+            };
+            _dateOfBirth = CustomerToEdit.DateOfBirth?.ToDateTime(TimeOnly.MinValue);
+            _firstVisitDate = CustomerToEdit.FirstVisitDate.ToDateTime(TimeOnly.MinValue);
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        if (string.IsNullOrWhiteSpace(_model.FirstName) || string.IsNullOrWhiteSpace(_model.LastName) || !_firstVisitDate.HasValue)
+            return;
+
+        var dto = new CustomerCreateUpdateDto
+        {
+            FirstName = _model.FirstName,
+            LastName = _model.LastName,
+            DateOfBirth = _dateOfBirth.HasValue ? DateOnly.FromDateTime(_dateOfBirth.Value) : null,
+            PhoneNumber = _model.PhoneNumber,
+            Email = _model.Email,
+            FirstVisitDate = DateOnly.FromDateTime(_firstVisitDate.Value),
+            HasAllergies = _model.HasAllergies,
+            VisitCount = _model.VisitCount
+        };
+
+        _ = CustomerToEdit is null
+            ? await TattooParlorApi.CreateCustomer(dto)
+            : await TattooParlorApi.UpdateCustomer(CustomerToEdit.Id, dto);
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

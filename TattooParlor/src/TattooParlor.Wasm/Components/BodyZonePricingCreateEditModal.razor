@@ -1,0 +1,57 @@
+@inject TattooParlorApiWrapper TattooParlorApi
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(PricingToEdit is null ? "Новая запись прайса по зонам тела" : "Изменить запись прайса по зонам тела")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudSelect T="BodyZone" Label="Зона тела" @bind-Value="_model.BodyZone" Required RequiredError="Выберите зону тела"
+                   Disabled="PricingToEdit is not null">
+            @foreach (var zone in Enum.GetValues<BodyZone>())
+            {
+                <MudSelectItem T="BodyZone" Value="@zone">@zone</MudSelectItem>
+            }
+        </MudSelect>
+        <MudNumericField Label="Коэффициент" @bind-Value="_model.Multiplier" Min="0.01" Max="100" Required Class="mt-3" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public BodyZonePricingDto? PricingToEdit { get; set; }
+
+    private BodyZonePricingCreateUpdateDto _model = new();
+
+    protected override void OnInitialized()
+    {
+        if (PricingToEdit is not null)
+        {
+            _model = new BodyZonePricingCreateUpdateDto
+            {
+                BodyZone = PricingToEdit.BodyZone,
+                Multiplier = PricingToEdit.Multiplier
+            };
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        if (_model.Multiplier <= 0)
+            return;
+
+        _ = PricingToEdit is null
+            ? await TattooParlorApi.CreateBodyZonePricing(_model)
+            : await TattooParlorApi.UpdateBodyZonePricing(PricingToEdit.Id, _model);
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}
