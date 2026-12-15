@@ -8,8 +8,6 @@ public class TattooParlorApiWrapper(IConfiguration configuration)
     {
         var client = new TattooParlorClient(new HttpClient())
         {
-            // В Blazor WASM синхронное чтение ответа через JsonTextReader не поддерживается,
-            // поэтому ответы читаются строкой (ReadAsStringAsync)
             ReadResponseAsString = true
         };
         var serverUrl = configuration["services:tattooparlor-api:https:0"]
