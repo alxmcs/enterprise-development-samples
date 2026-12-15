@@ -196,8 +196,11 @@
 
     private async Task GetTopCustomersAsync()
     {
-        if (!_visitsStartDate.HasValue || !_visitsEndDate.HasValue)
+        if (!_visitsStartDate.HasValue || !_visitsEndDate.HasValue || _visitsStartDate.Value > _visitsEndDate.Value)
+        {
+            _topCustomersText = "Укажите корректный период: дата начала не может быть позже даты окончания";
             return;
+        }
         var customers = await TattooParlorApi.GetTop5CustomersByVisits(_visitsStartDate.Value, _visitsEndDate.Value);
         _topCustomersText = customers.Any()
             ? string.Join(Environment.NewLine, customers.Select(c => $"{c.FirstName} {c.LastName} — {c.Visits} виз."))
@@ -206,8 +209,11 @@
 
     private async Task GetTopArtistsAsync()
     {
-        if (!_revenueStartDate.HasValue || !_revenueEndDate.HasValue)
+        if (!_revenueStartDate.HasValue || !_revenueEndDate.HasValue || _revenueStartDate.Value > _revenueEndDate.Value)
+        {
+            _topArtistsText = "Укажите корректный период: дата начала не может быть позже даты окончания";
             return;
+        }
         var artists = await TattooParlorApi.GetTop5ArtistsByRevenue(_revenueStartDate.Value, _revenueEndDate.Value);
         _topArtistsText = artists.Any()
             ? string.Join(Environment.NewLine, artists.Select(a => $"{a.FirstName} {a.LastName} — {a.Revenue}"))

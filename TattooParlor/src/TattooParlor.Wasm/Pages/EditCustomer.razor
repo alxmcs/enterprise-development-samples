@@ -42,7 +42,7 @@
     private DateTime? _dateOfBirth;
     private DateTime? _firstVisitDate;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
         if (!int.TryParse(Id, out var id))
             throw new Exception("Некорректный идентификатор клиента");
@@ -78,7 +78,14 @@
             HasAllergies = _model.HasAllergies,
             VisitCount = _model.VisitCount
         };
-        await TattooParlorApi.UpdateCustomer(CustomerId, dto);
+        try
+        {
+            await TattooParlorApi.UpdateCustomer(CustomerId, dto);
+        }
+        catch (ApiException)
+        {
+            Snackbar.Add("Не удалось сохранить клиента. Проверьте введённые данные.", Severity.Error);
+        }
     }
 
     private async Task DeleteCustomerAsync()

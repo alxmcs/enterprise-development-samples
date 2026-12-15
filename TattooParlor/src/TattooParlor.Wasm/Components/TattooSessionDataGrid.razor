@@ -77,7 +77,18 @@
         var artists = await TattooParlorApi.GetAllTattooArtists();
         _customerNames = customers.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}");
         _artistNames = artists.ToDictionary(a => a.Id, a => $"{a.FirstName} {a.LastName}");
+    }
+
+    private (bool IsNested, int? CustomerId, int? TattooArtistId)? _loadedScope;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var scope = (IsNested, CustomerId, TattooArtistId);
+        if (_loadedScope == scope)
+            return;
+
         await RefreshCollection();
+        _loadedScope = scope;
     }
 
     private async Task RefreshCollection()

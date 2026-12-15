@@ -12,7 +12,7 @@
                 <MudSelectItem T="BodyZone" Value="@zone">@zone</MudSelectItem>
             }
         </MudSelect>
-        <MudNumericField Label="Коэффициент" @bind-Value="_model.Multiplier" Min="0.01" Required Class="mt-3" />
+        <MudNumericField Label="Коэффициент" @bind-Value="_model.Multiplier" Min="0.01" Max="100" Required Class="mt-3" />
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Отмена</MudButton>

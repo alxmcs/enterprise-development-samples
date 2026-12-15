@@ -33,8 +33,8 @@
                 <MudSelectItem T="TattooStyle" Value="@style">@style</MudSelectItem>
             }
         </MudSelect>
-        <MudNumericField Label="Высота, см" @bind-Value="_model.HeightInCm" Min="0.1" Class="mt-3" />
-        <MudNumericField Label="Ширина, см" @bind-Value="_model.WidthInCm" Min="0.1" Class="mt-3" />
+        <MudNumericField Label="Высота, см" @bind-Value="_model.HeightInCm" Min="0.1" Max="500" Class="mt-3" />
+        <MudNumericField Label="Ширина, см" @bind-Value="_model.WidthInCm" Min="0.1" Max="500" Class="mt-3" />
         <MudCheckBox Label="Многоцветная" @bind-Value="_model.IsMulticolor" Class="mt-3" />
         <MudDatePicker Label="Дата отмены" @bind-Date="_cancelDate" Class="mt-3" />
     </DialogContent>
